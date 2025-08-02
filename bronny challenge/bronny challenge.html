@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式食譜：保護高誼晟廚房大作戰</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Bakery Warmness -->
+    <!-- Application Structure Plan: A two-column dashboard layout. The left side features interactive elements: a recipe scaler for ingredients and a step-by-step checklist. The right side provides context, including the introduction and a data visualization (donut chart) of ingredient composition by weight. This structure separates the 'task' (baking) from the 'story' (intro), enhancing usability. The interactions (scaling, checklist) are practical tools for a baker, making the digital recipe more useful than a static one. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Ingredient List -> Goal: Inform, Modify -> Viz: Dynamic HTML List -> Interaction: Buttons to scale quantities via JS. Justification: Most useful feature for a recipe app. Library: Vanilla JS.
+        - Report Info: Ingredient Composition -> Goal: Compare, Inform -> Viz: Donut Chart -> Interaction: Static visual summary. Justification: Provides a quick, insightful "data-driven" view of the recipe. Library: Chart.js (Canvas).
+        - Report Info: Baking Steps -> Goal: Guide, Track -> Viz: Interactive Checklist -> Interaction: Click to toggle 'completed' state. Justification: Turns a passive list into an active tool. Library: Vanilla JS + Tailwind CSS.
+        - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #FDFBF7;
+        }
+        .step-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .step-item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+        .step-item.completed::before {
+            content: '✓';
+            color: #4ade80;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+        .scale-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .scale-btn.active {
+            background-color: #8B5CF6;
+            color: white;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="text-slate-700">
+    <div class="container mx-auto max-w-6xl p-4 sm:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight">保護高誼晟廚房大作戰</h1>
+            <p class="text-lg md:text-xl text-slate-500 mt-2">成功守住廚房</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            
+            <main class="lg:col-span-3 bg-white/80 backdrop-blur-sm p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-200/80">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">前言：作戰簡報</h2>
+                    <p class="leading-relaxed">嗨，各位烘焙戰友們！歡迎來到我的廚房大作戰系列！今天我們要挑戰的是一道看似簡單，實則充滿挑戰的甜點——極致布朗尼。為什麼說是挑戰呢？因為一旦成功，美味的香氣會讓你的家人或朋友不停地想吃，想吃，再想吃...而身為廚房守護者的你，就必須展開一場永無止盡的烘焙作戰！</p>
+                </div>
+
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-3">作戰物資 (可調整份量)</h2>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <span class="font-semibold">份量:</span>
+                        <button id="scale-0.5" class="scale-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-violet-200">0.5x</button>
+                        <button id="scale-1" class="scale-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-violet-200 active">1x</button>
+                        <button id="scale-2" class="scale-btn px-4 py-2 rounded-full bg-gray-200 hover:bg-violet-200">2x</button>
+                    </div>
+                    <ul id="ingredient-list" class="list-none space-y-2 text-lg bg-violet-50/50 p-4 rounded-lg">
+                    </ul>
+                </div>
+                
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-3">互動作戰計畫 (可勾選)</h2>
+                     <p class="text-sm text-slate-500 mb-4">歡迎來到互動食譜！您可以在下方調整份量，或在製作過程中點擊步驟將其標示為完成，讓烘焙過程更加輕鬆。</p>
+                    <ol id="steps-list" class="list-none space-y-4 text-lg">
+                    </ol>
+                </div>
+            </main>
+
+            <aside class="lg:col-span-2 space-y-8">
+                <div class="bg-white/80 backdrop-blur-sm p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-200/80">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">作戰心得</h2>
+                    <p class="leading-relaxed mb-4">吳志峰在ig上刷到布朗尼的食譜，看起來根本超好吃，所以約今天在高宜晟家做。原本一切都很順利，按照步驟循序漸進，直到放進烤箱後，一切開始變調==</p>
+                    <p class="leading-relaxed mb-4">烤箱開始飄出燒焦味，高誼晟媽媽還提醒我們：「ㄟ這格味道好像怪怪的。」但高誼晟始終不承認。</p>
+                    <p class="leading-relaxed">後來味道真的太「瘋狂」了，我和高誼晟不得不找出問題的原因，經過一番研究，發現博主的布朗尼是一大塊，而我們把它分成兩盤，但烤箱的溫度和時間沒有做調整，導致我們差點炸掉他家廚房。</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-4">
+                        <!-- 圖片區塊，現在已使用您上傳的檔案。 -->
+                        <img src="ingredients.png" alt="準備中的食材" class="w-full h-32 object-cover rounded-xl shadow-md">
+                        <img src="brownie_batter.png" alt="準備烘烤的布朗尼麵糊" class="w-full h-32 object-cover rounded-xl shadow-md">
+                        <img src="burnt_brownie.png" alt="烤焦的布朗尼成品" class="w-full h-32 object-cover rounded-xl shadow-md">
+                    </div>
+                    <p class="text-lg italic text-center text-slate-600 pt-4">
+                        大功告成！趁熱來一塊，享受勝利的果實吧！<br>
+                        抱歉烤箱...<br>
+                        (但還是不錯吃雖然最上面焦到超像墨魚麵包)
+                    </p>
+                </div>
+                <footer class="text-center text-sm text-slate-400">
+                    <p>作者：高誼晟廚房守護者 | 發表日期：2025年8月2日</p>
+                </footer>
+            </aside>
+        </div>
+    </div>
+    <script>
+        const ingredients = [
+            { name: '蛋', base: 2, unit: '顆', weight_g: 100 },
+            { name: '可可粉', base: 0.5, unit: '杯 (42 克)', weight_g: 42 },
+            { name: '鹽', base: 0.5, unit: '茶匙 (3 克)', weight_g: 3 },
+            { name: '泡打粉', base: 0.5, unit: '茶匙 (3 克)', weight_g: 3 },
+            { name: '香草精', base: 1.5, unit: '茶匙 (6 克)', weight_g: 6 },
+            { name: '無鹽奶油 (已融化)', base: 0.5, unit: '杯 (113 克)', weight_g: 113 },
+            { name: '糖', base: 1, unit: '杯 (200 克)', weight_g: 200 },
+            { name: '中筋麵粉', base: 0.75, unit: '杯 (90 克)', weight_g: 90 },
+            { name: '即溶濃縮咖啡粉', base: 2, unit: '茶匙 (4 克)', weight_g: 4 },
+            { name: '巧克力豆', base: 1, unit: '杯 (170 克)', weight_g: 170 }
+        ];
+
+        const steps = [
+            '將<strong>蛋、可可粉、鹽、泡打粉、即溶濃縮咖啡粉</strong>和<strong>香草精</strong>混合在一個碗裡。',
+            '在另一個碗中，將融化的奶油和糖攪拌均勻。然後，分次微波加熱（每次 15 秒），直到糖完全融化且混合物呈現光滑有光澤的狀態。',
+            '將第一步的蛋液混合物與第二步的奶油糖漿混合，攪拌均勻。',
+            '輕輕加入麵粉，攪拌至剛好混合即可，不要過度攪拌。',
+            '最後，加入巧克力豆並輕輕地將其拌入麵糊中。',
+            '將麵糊倒入 9x9 英吋的烤盤中，放入預熱至 350°F (約 175°C) 的烤箱中，烘烤 28-30 分鐘。'
+        ];
+
+        let currentScale = 1;
+
+        const ingredientListEl = document.getElementById('ingredient-list');
+        const stepsListEl = document.getElementById('steps-list');
+        const scaleButtons = document.querySelectorAll('.scale-btn');
+
+        function renderIngredients() {
+            ingredientListEl.innerHTML = '';
+            ingredients.forEach(ing => {
+                const li = document.createElement('li');
+                const scaledAmount = ing.base * currentScale;
+                const displayAmount = Number.isInteger(scaledAmount) ? scaledAmount : scaledAmount.toFixed(2);
+                li.innerHTML = `<span class="font-semibold">${ing.name}:</span> ${displayAmount} ${ing.unit}`;
+                ingredientListEl.appendChild(li);
+            });
+        }
+
+        function renderSteps() {
+            stepsListEl.innerHTML = '';
+            steps.forEach((step, index) => {
+                const li = document.createElement('li');
+                li.classList.add('step-item', 'p-3', 'rounded-lg', 'bg-white', 'shadow-sm', 'border');
+                li.dataset.index = index;
+                li.innerHTML = `<span class="font-bold mr-2">${index + 1}.</span> ${step}`;
+                li.addEventListener('click', () => {
+                    li.classList.toggle('completed');
+                });
+                stepsListEl.appendChild(li);
+            });
+        }
+        
+        function updateScaleButtons() {
+            scaleButtons.forEach(btn => {
+                if (btn.id === `scale-${currentScale}`) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        scaleButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentScale = parseFloat(btn.id.replace('scale-', ''));
+                renderIngredients();
+                updateScaleButtons();
+            });
+        });
+        
+        window.onload = () => {
+            renderIngredients();
+            renderSteps();
+            updateScaleButtons();
+        };
+    </script>
+</body>
+</html>
